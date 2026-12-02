@@ -157,6 +157,8 @@ class ManageMailSettings extends Page implements HasForms
             'owner_alert_emails' => $settings->ownerAlertRecipients(),
             'owner_alert_new_subscriber' => (bool) $settings->owner_alert_new_subscriber,
             'owner_alert_renewal' => (bool) $settings->owner_alert_renewal,
+            'owner_alert_failed' => (bool) $settings->owner_alert_failed,
+            'owner_alert_cancelled' => (bool) $settings->owner_alert_cancelled,
             'reminder_enabled' => (bool) $settings->reminder_enabled,
             'reminder_offset_hours' => (int) ($settings->reminder_offset_hours ?: MerchantMailSettings::DEFAULT_REMINDER_OFFSET_HOURS),
             'override_env_smtp' => (bool) $settings->override_env_smtp,
@@ -536,10 +538,16 @@ class ManageMailSettings extends Page implements HasForms
                 Toggle::make('owner_alert_renewal')
                     ->label(__('owner_alert.settings.renewal'))
                     ->helperText(__('owner_alert.settings.renewal_help')),
+                Toggle::make('owner_alert_failed')
+                    ->label(__('owner_alert.settings.failed'))
+                    ->helperText(__('owner_alert.settings.failed_help')),
+                Toggle::make('owner_alert_cancelled')
+                    ->label(__('owner_alert.settings.cancelled'))
+                    ->helperText(__('owner_alert.settings.cancelled_help')),
                 Placeholder::make('owner_alert_needs_email')
                     ->hiddenLabel()
                     ->content(__('owner_alert.settings.needs_email'))
-                    ->visible(fn (Get $get): bool => ((bool) $get('owner_alert_new_subscriber') || (bool) $get('owner_alert_renewal'))
+                    ->visible(fn (Get $get): bool => collect(MerchantMailSettings::OWNER_ALERT_COLUMNS)->contains(fn (string $c): bool => (bool) $get($c))
                         && array_filter((array) $get('owner_alert_emails')) === [])
                     ->columnSpanFull(),
             ])
@@ -558,8 +566,9 @@ class ManageMailSettings extends Page implements HasForms
         $emails = array_values(array_unique(array_filter($emails, static fn (string $e): bool => filter_var($e, FILTER_VALIDATE_EMAIL) !== false)));
 
         $settings->owner_alert_emails = array_slice($emails, 0, MerchantMailSettings::MAX_OWNER_ALERT_EMAILS);
-        $settings->owner_alert_new_subscriber = (bool) ($input['owner_alert_new_subscriber'] ?? false);
-        $settings->owner_alert_renewal = (bool) ($input['owner_alert_renewal'] ?? false);
+        foreach (MerchantMailSettings::OWNER_ALERT_COLUMNS as $column) {
+            $settings->{$column} = (bool) ($input[$column] ?? false);
+        }
         $settings->owner_alert_locale = $this->oneOfLocale(app()->getLocale());
     }
 

@@ -146,6 +146,18 @@ class MerchantMailSettings extends Model
 
     public const OWNER_ALERT_RENEWAL = 'renewal';
 
+    public const OWNER_ALERT_FAILED = 'failed';
+
+    public const OWNER_ALERT_CANCELLED = 'cancelled';
+
+    /** Owner-alert kind → its on/off column. */
+    public const OWNER_ALERT_COLUMNS = [
+        self::OWNER_ALERT_NEW_SUBSCRIBER => 'owner_alert_new_subscriber',
+        self::OWNER_ALERT_RENEWAL => 'owner_alert_renewal',
+        self::OWNER_ALERT_FAILED => 'owner_alert_failed',
+        self::OWNER_ALERT_CANCELLED => 'owner_alert_cancelled',
+    ];
+
     /** A few people, not a mailing list. */
     public const MAX_OWNER_ALERT_EMAILS = 5;
 
@@ -186,6 +198,8 @@ class MerchantMailSettings extends Model
             'owner_alert_emails' => 'array',
             'owner_alert_new_subscriber' => 'boolean',
             'owner_alert_renewal' => 'boolean',
+            'owner_alert_failed' => 'boolean',
+            'owner_alert_cancelled' => 'boolean',
         ];
     }
 
@@ -214,13 +228,9 @@ class MerchantMailSettings extends Model
     /** Does the owner want this alert (OWNER_ALERT_*), and is there anyone to send it to? */
     public function wantsOwnerAlert(string $kind): bool
     {
-        $on = match ($kind) {
-            self::OWNER_ALERT_NEW_SUBSCRIBER => (bool) $this->owner_alert_new_subscriber,
-            self::OWNER_ALERT_RENEWAL => (bool) $this->owner_alert_renewal,
-            default => false,
-        };
+        $column = self::OWNER_ALERT_COLUMNS[$kind] ?? null;
 
-        return $on && $this->ownerAlertRecipients() !== [];
+        return $column !== null && (bool) $this->{$column} && $this->ownerAlertRecipients() !== [];
     }
 
     /** The language the owner reads the alerts in (whoever saved them), guarded. */

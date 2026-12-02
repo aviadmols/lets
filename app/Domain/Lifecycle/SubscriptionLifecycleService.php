@@ -3,10 +3,12 @@
 namespace App\Domain\Lifecycle;
 
 use App\Domain\Mail\MailPolicy;
+use App\Domain\Mail\OwnerAlertSender;
 use App\Mail\PlanCancelledMail;
 use App\Mail\Support\CampaignMailer;
 use App\Models\InstallmentPlan;
 use App\Models\MerchantMailSettings;
+use App\Models\Shop;
 use App\Modules\PayPlusShopifyInstallments\Enums\PlanStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -118,6 +120,11 @@ final class SubscriptionLifecycleService
 
         if ($notify) {
             $this->sendCancellationEmail($cancelled, $reason);
+            // The owner hears about the same cancellations the customer does — never the
+            // silent ones (a plan replaced by a switch, a refund the owner made).
+            if ($cancelled->shop instanceof Shop) {
+                app(OwnerAlertSender::class)->send($cancelled->shop, $cancelled, MerchantMailSettings::OWNER_ALERT_CANCELLED, null, 'plan', ['reason' => $reason]);
+            }
         }
 
         return $cancelled;
