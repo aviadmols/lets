@@ -27,6 +27,7 @@ use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -153,6 +154,9 @@ class ManageMailSettings extends Page implements HasForms
             // actually asking — while the column stores the inverse, so that an
             // email added next release arrives ON rather than silently muted.
             'enabled_templates' => $settings->enabledTemplates(),
+            'owner_alert_emails' => $settings->ownerAlertRecipients(),
+            'owner_alert_new_subscriber' => (bool) $settings->owner_alert_new_subscriber,
+            'owner_alert_renewal' => (bool) $settings->owner_alert_renewal,
             'reminder_enabled' => (bool) $settings->reminder_enabled,
             'reminder_offset_hours' => (int) ($settings->reminder_offset_hours ?: MerchantMailSettings::DEFAULT_REMINDER_OFFSET_HOURS),
             'override_env_smtp' => (bool) $settings->override_env_smtp,
@@ -207,6 +211,7 @@ class ManageMailSettings extends Page implements HasForms
             ->schema([
                 // First: whether anything below is sent at all.
                 $this->switchesSection(),
+                $this->ownerAlertsSection(),
                 $this->localeSection(),
                 $this->senderDomainSection(),
                 Section::make(__('mail.edit.heading'))
@@ -509,6 +514,55 @@ class ManageMailSettings extends Page implements HasForms
         ));
     }
 
+    /**
+     * ALERTS TO YOU — the store owner's own emails (SendOwnerChargeAlert): who gets them,
+     * and for which events. Not a customer email, so no template editor.
+     */
+    private function ownerAlertsSection(): Section
+    {
+        return Section::make(__('owner_alert.settings.heading'))
+            ->description(__('owner_alert.settings.intro'))
+            ->schema([
+                TagsInput::make('owner_alert_emails')
+                    ->label(__('owner_alert.settings.emails'))
+                    ->helperText(__('owner_alert.settings.emails_help'))
+                    ->placeholder('name@example.com')
+                    ->nestedRecursiveRules(['email'])
+                    ->rules(['array', 'max:'.MerchantMailSettings::MAX_OWNER_ALERT_EMAILS])
+                    ->columnSpanFull(),
+                Toggle::make('owner_alert_new_subscriber')
+                    ->label(__('owner_alert.settings.new_subscriber'))
+                    ->helperText(__('owner_alert.settings.new_subscriber_help')),
+                Toggle::make('owner_alert_renewal')
+                    ->label(__('owner_alert.settings.renewal'))
+                    ->helperText(__('owner_alert.settings.renewal_help')),
+                Placeholder::make('owner_alert_needs_email')
+                    ->hiddenLabel()
+                    ->content(__('owner_alert.settings.needs_email'))
+                    ->visible(fn (Get $get): bool => ((bool) $get('owner_alert_new_subscriber') || (bool) $get('owner_alert_renewal'))
+                        && array_filter((array) $get('owner_alert_emails')) === [])
+                    ->columnSpanFull(),
+            ])
+            ->columns(2);
+    }
+
+    /**
+     * Write the owner alerts. The locale is the admin language of whoever saves: the
+     * owner reads these, not the customers.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function applyOwnerAlerts(MerchantMailSettings $settings, array $input): void
+    {
+        $emails = array_map(static fn ($v): string => strtolower(trim(is_string($v) ? $v : '')), (array) ($input['owner_alert_emails'] ?? []));
+        $emails = array_values(array_unique(array_filter($emails, static fn (string $e): bool => filter_var($e, FILTER_VALIDATE_EMAIL) !== false)));
+
+        $settings->owner_alert_emails = array_slice($emails, 0, MerchantMailSettings::MAX_OWNER_ALERT_EMAILS);
+        $settings->owner_alert_new_subscriber = (bool) ($input['owner_alert_new_subscriber'] ?? false);
+        $settings->owner_alert_renewal = (bool) ($input['owner_alert_renewal'] ?? false);
+        $settings->owner_alert_locale = $this->oneOfLocale(app()->getLocale());
+    }
+
     /** Reminders behaviour (DispatchRemindersCommand reads these). */
     private function remindersSection(): Section
     {
@@ -664,6 +718,7 @@ class ManageMailSettings extends Page implements HasForms
         }
 
         $this->applyEmailSwitches($settings, $input);
+        $this->applyOwnerAlerts($settings, $input);
 
         $settings->reminder_enabled = (bool) ($input['reminder_enabled'] ?? false);
         $settings->reminder_offset_hours = (int) ($input['reminder_offset_hours'] ?? MerchantMailSettings::DEFAULT_REMINDER_OFFSET_HOURS);

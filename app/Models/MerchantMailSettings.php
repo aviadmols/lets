@@ -135,6 +135,20 @@ class MerchantMailSettings extends Model
      */
     public const CHANNEL_CAMPAIGN = 'campaign';
 
+    /**
+     * The gate key for the alerts to the STORE OWNER (new subscriber / recurring payment).
+     * Not on the per-email list — it has its own switches — but the master tap stops it,
+     * because "send no email at all" has to mean what it says.
+     */
+    public const CHANNEL_OWNER_ALERT = 'owner_alert';
+
+    public const OWNER_ALERT_NEW_SUBSCRIBER = 'new_subscriber';
+
+    public const OWNER_ALERT_RENEWAL = 'renewal';
+
+    /** A few people, not a mailing list. */
+    public const MAX_OWNER_ALERT_EMAILS = 5;
+
     /** Spec defaults applied when a shop's row is first materialised. */
     public const DEFAULT_REMINDER_OFFSET_HOURS = 72;
 
@@ -169,7 +183,52 @@ class MerchantMailSettings extends Model
             'login_code_via_resend' => 'boolean',
             // Same reasoning as smtp_password: the merchant's Resend API key.
             'login_code_resend_key' => 'encrypted',
+            'owner_alert_emails' => 'array',
+            'owner_alert_new_subscriber' => 'boolean',
+            'owner_alert_renewal' => 'boolean',
         ];
+    }
+
+    /**
+     * Where the owner alerts go: the stored addresses, trimmed, lower-cased, valid only,
+     * de-duplicated, at most MAX_OWNER_ALERT_EMAILS. A malformed value never reaches the
+     * mailer.
+     *
+     * @return list<string>
+     */
+    public function ownerAlertRecipients(): array
+    {
+        $stored = is_array($this->owner_alert_emails) ? $this->owner_alert_emails : [];
+        $clean = [];
+
+        foreach ($stored as $value) {
+            $email = strtolower(trim(is_string($value) ? $value : ''));
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                $clean[$email] = true;
+            }
+        }
+
+        return array_slice(array_keys($clean), 0, self::MAX_OWNER_ALERT_EMAILS);
+    }
+
+    /** Does the owner want this alert (OWNER_ALERT_*), and is there anyone to send it to? */
+    public function wantsOwnerAlert(string $kind): bool
+    {
+        $on = match ($kind) {
+            self::OWNER_ALERT_NEW_SUBSCRIBER => (bool) $this->owner_alert_new_subscriber,
+            self::OWNER_ALERT_RENEWAL => (bool) $this->owner_alert_renewal,
+            default => false,
+        };
+
+        return $on && $this->ownerAlertRecipients() !== [];
+    }
+
+    /** The language the owner reads the alerts in (whoever saved them), guarded. */
+    public function ownerAlertLocale(): string
+    {
+        $value = is_string($this->owner_alert_locale) ? trim($this->owner_alert_locale) : '';
+
+        return in_array($value, DefaultEmailTemplates::LOCALES, true) ? $value : DefaultEmailTemplates::LOCALE_HE;
     }
 
     /**

@@ -117,6 +117,10 @@ class AppServiceProvider extends ServiceProvider
         // charge. Registered explicitly (not relying on auto-discovery) so the
         // wiring is greppable.
         Event::listen(ChargeSucceeded::class, SendChargeSucceededNotification::class);
+        // The store owner's alert (App\Listeners\SendOwnerChargeAlert) is NOT listed here:
+        // Laravel's listener discovery already registers every app/Listeners class, so an
+        // explicit line runs it twice (event:list shows the line above doubled the same way —
+        // harmless only because both listeners guard once-per-payment in plan meta).
         Event::listen(ChargeFailed::class, SendChargeFailedNotification::class);
 
         // LOYALTY ACCRUAL — observers on money that already moved, never a
