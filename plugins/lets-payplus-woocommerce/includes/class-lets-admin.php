@@ -4,14 +4,7 @@
  * LETS — the personal area's settings, INSIDE WordPress.
  *
  * The merchant asked to stop leaving their own admin to configure their own
- * shop. So the banners
-// The menu icon: the Let's Subscribe hourglass (the app's mark, public/images/lets-mark.svg),
-// as a single-colour SVG data URI. WordPress repaints a data-URI SVG's fill to the admin
-// colour scheme, so it reads like every other menu icon, idle or hovered.
-define('LETS_ADMIN_MENU_ICON', 'data:image/svg+xml;base64,' . base64_encode(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222 232"><path fill="black" d="M0 0 H222 A111 111 0 0 1 0 0 Z"/><path fill="black" d="M0 232 H222 A111 111 0 0 0 0 232 Z"/></svg>'
-));
-, the appearance, the section order and the copy are
+ * shop. So the banners, the appearance, the section order and the copy are
  * edited here, on a normal WordPress screen, with WordPress's own form styles.
  *
  * What this file is NOT is a second source of truth. Every screen reads and
@@ -36,6 +29,13 @@ define('LETS_ADMIN_CAPABILITY', 'manage_options');
 define('LETS_ADMIN_SAVE_ACTION', 'lets_payplus_save_portal');
 define('LETS_ADMIN_NONCE', 'lets_payplus_portal_settings');
 define('LETS_ADMIN_ENDPOINT', '/api/woocommerce/portal-settings');
+
+// The menu icon: the Let's Subscribe hourglass (the app's mark, public/images/lets-mark.svg),
+// as a single-colour SVG data URI. WordPress repaints a data-URI SVG's fill to the admin
+// colour scheme, so it reads like every other menu icon, idle or hovered.
+define('LETS_ADMIN_MENU_ICON', 'data:image/svg+xml;base64,' . base64_encode(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222 232"><path fill="black" d="M0 0 H222 A111 111 0 0 1 0 0 Z"/><path fill="black" d="M0 232 H222 A111 111 0 0 0 0 232 Z"/></svg>'
+));
 
 /** Tab slug → the Hebrew/English label pair the screen prints. */
 define('LETS_ADMIN_TABS', 'appearance|sections|banners|copy');

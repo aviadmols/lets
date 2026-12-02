@@ -6,7 +6,7 @@ Tested up to: 6.6
 Requires PHP: 7.4
 WC requires at least: 6.0
 WC tested up to: 9.1
-Stable tag: 0.67.0
+Stable tag: 0.67.1
 License: Proprietary
 
 Connect your WooCommerce store to Let’s Subscribe for PayPlus deposits + installments, recurring
