@@ -61,7 +61,9 @@ class Joins extends Page
             $byProduct[$title] = ($byProduct[$title] ?? 0) + 1;
         }
         arsort($byProduct);
-        usort($windowRows, static fn (array $a, array $b): int => strcmp($b['day'], $a['day']));
+        // Newest first by the first paid MOMENT, not the day: by day alone, everyone who
+        // joined on the same day came out in whatever order the database grouped them.
+        usort($windowRows, static fn (array $a, array $b): int => strcmp($b['at'], $a['at']) ?: $b['plan'] <=> $a['plan']);
         $days = $this->windowDays();
         $inWindow = static fn (string $a, string $b): int => count(array_filter($rows, static fn (array $r): bool => $r['day'] >= $a && $r['day'] <= $b));
 

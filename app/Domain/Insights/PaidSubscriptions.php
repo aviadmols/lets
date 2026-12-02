@@ -29,7 +29,7 @@ final class PaidSubscriptions
     /**
      * @param  bool  $includeImported  false = only people who joined through the site (the joins
      *                                 count); true = everyone the system has charged (retention)
-     * @return list<array{plan: int, day: string, paid: int, imported: bool, product: string, name: string}>
+     * @return list<array{plan: int, day: string, at: string, paid: int, imported: bool, product: string, name: string}>
      */
     public function all(bool $includeImported): array
     {
@@ -51,6 +51,8 @@ final class PaidSubscriptions
             ->map(fn (InstallmentPayment $row): array => [
                 'plan' => (int) $row->plan_id,
                 'day' => (string) InsightsClock::day($row->first_paid),
+                // The first paid MOMENT — orders the joins list inside a day too.
+                'at' => (string) InsightsClock::moment($row->first_paid),
                 'paid' => (int) $row->paid,
                 'imported' => data_get($row->plan?->meta, 'import') !== null,
                 'product' => trim((string) ($row->plan?->productTitle() ?? data_get($row->plan?->meta, 'import.plan_name') ?? '')),

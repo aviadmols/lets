@@ -22,6 +22,9 @@ final class InsightsClock
 
     public const DATE = 'Y-m-d';
 
+    /** A sortable merchant-local moment: ordering by it orders by time, not just by day. */
+    public const MOMENT = 'Y-m-d H:i:s';
+
     public static function today(): CarbonImmutable
     {
         return CarbonImmutable::now(self::TIMEZONE)->startOfDay();
@@ -35,6 +38,16 @@ final class InsightsClock
         }
 
         return CarbonImmutable::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format(self::DATE);
+    }
+
+    /** A stored timestamp (UTC) as the merchant's local moment (MOMENT), or null. */
+    public static function moment(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return CarbonImmutable::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format(self::MOMENT);
     }
 
     /**
