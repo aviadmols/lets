@@ -266,6 +266,12 @@ class AdminPanelProvider extends PanelProvider
             // Google Sans + Heebo from one stylesheet; theme.css sets the stack
             // ("Google Sans", "Heebo") so Hebrew falls through to Heebo.
             ->font(self::FONT_FAMILY, url: self::FONT_URL)
+            // LIGHT ONLY. Left on, Filament follows the visitor's OS theme
+            // (ThemeMode::System) and a merchant whose computer is in dark mode
+            // got an all-black panel the LETS tokens were never drawn for. Off,
+            // Filament also writes theme=light over any remembered "dark" choice
+            // and drops the theme switcher from the user menu.
+            ->darkMode(false)
             // The LETS panel's shell: a 272px ink sidebar whose group headings
             // are labels, not accordions.
             ->sidebarWidth(self::SIDEBAR_WIDTH)
