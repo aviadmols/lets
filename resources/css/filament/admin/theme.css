@@ -46,6 +46,14 @@
     --rc-hero-muted: #A3A3AB;
     --rc-hero-grid: rgba(255, 255, 255, .035);
     --rc-hero-line: rgba(255, 255, 255, .08);
+    /* Parts of a whole ON the black hero (rc.insights.mix): bright enough to read on
+       #0B0B0C, lime first, so the biggest plan carries the panel's one accent. */
+    --rc-hero-tone-1: var(--rc-lime);
+    --rc-hero-tone-2: #7DD3FC;
+    --rc-hero-tone-3: #C4B5FD;
+    --rc-hero-tone-4: #FDBA74;
+    --rc-hero-tone-5: #F9A8D4;
+    --rc-hero-tone-6: var(--rc-hero-muted);
 
     /* The sidebar is the dark column of the LETS panel: white active pill on ink. */
     --rc-sidebar-bg: #0B0B0C;

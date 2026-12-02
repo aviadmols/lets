@@ -161,6 +161,44 @@ final class InsightsScreensTest extends TestCase
         $this->assertSame(ListSubscriptions::BOOK_RANGE_DEFAULT, $page->get('bookRange'));
     }
 
+    /** "Who joined" is newest first by the MOMENT of joining, also inside one day. */
+    public function test_the_joins_list_is_ordered_by_time_within_a_day(): void
+    {
+        $day = InsightsClock::today()->subDay()->format('Y-m-d');
+        $morning = $this->plan('morning@example.com', PlanStatus::ACTIVE, [], 'Morning');
+        $this->payment($morning, PaymentStatus::SUCCEEDED, $day.' 09:00:00');
+        $early = $this->plan('early@example.com', PlanStatus::ACTIVE, [], 'Early');
+        $this->payment($early, PaymentStatus::SUCCEEDED, $day.' 06:00:00');
+        $noon = $this->plan('noon@example.com', PlanStatus::ACTIVE, [], 'Noon');
+        $this->payment($noon, PaymentStatus::SUCCEEDED, $day.' 12:00:00');
+
+        $people = Livewire::test(Joins::class)->instance()->screen()['people'];
+
+        $this->assertSame(['Noon', 'Morning', 'Early'], array_column($people, 'name'));
+    }
+
+    /** Free members are just active members: no call-out; the hero splits by plan instead. */
+    public function test_the_active_hero_splits_by_plan_and_counts_recent_joins(): void
+    {
+        foreach (['a', 'b'] as $who) {
+            $this->plan($who.'@example.com', PlanStatus::ACTIVE, ['import' => ['plan_name' => 'Regular']]);
+        }
+        $plus = $this->plan('plus@example.com', PlanStatus::ACTIVE, ['import' => ['plan_name' => 'Plus']]);
+        $plus->forceFill(['no_charge' => true])->save();
+        $joined = $this->plan('new@example.com', PlanStatus::ACTIVE, ['import' => ['plan_name' => 'Plus']]);
+        $joined->forceFill(['meta' => null])->save();
+        $this->payment($joined, PaymentStatus::SUCCEEDED, now()->subDays(2)->toDateTimeString());
+
+        Livewire::test(ListSubscriptions::class)
+            ->assertOk()
+            ->assertSee(__('insights.active.mix_label'))
+            ->assertSee(__('insights.active.mix_item', ['count' => 2, 'percent' => 50]))
+            ->assertSee(__('insights.active.tile_joined'))
+            ->assertDontSee('free ones included');
+
+        $this->assertSame(1, Livewire::test(ListSubscriptions::class)->instance()->activeOverview()['pace']['joined']);
+    }
+
     /** The export is the list on screen: the dates AND the who-filter. */
     public function test_the_abandoned_export_follows_the_filter(): void
     {

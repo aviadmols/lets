@@ -70,10 +70,11 @@ return [
 
     'active' => [
         'nav' => 'Active subscriptions',
-        'eyebrow' => 'Active subscriptions, free ones included',
-        'say' => ':free of them are free. Together they pay :amount each billing cycle.',
+        'eyebrow' => 'Active subscriptions',
+        'mix_label' => 'Active subscriptions by plan',
+        'mix_item' => ':count · :percent%',
         'tile_revenue' => 'Revenue from active subscriptions',
-        'tile_free' => 'Free subscriptions (counted as active)',
+        'tile_joined' => 'Joined in the last 30 days',
         'tile_unpaid' => 'Payment did not go through',
         'net_title' => 'Are subscriptions growing or shrinking',
         'net_sub' => 'How many subscriptions there were each day :period: joined minus left. In the last 30 days: :joined joined, :left left.',

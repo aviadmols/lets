@@ -5,7 +5,8 @@
     TOKENS: .rc-ins-hero* (components/insights.css). ZERO inline CSS.
 
     Props: eyebrow, big, chart (rcInsights.bar payload | null)
-    Slots: default = the sentence under the number; tiles = <x-rc.insights.tile> column
+    Slots: default = the sentence under the number (optional); below = a block under it;
+           tiles = <x-rc.insights.tile> column
 --}}
 @props(['eyebrow' => '', 'big' => '', 'chart' => null])
 <section {{ $attributes->merge(['class' => 'rc-ins-hero']) }}>
@@ -15,7 +16,12 @@
             <span>{{ $eyebrow }}</span>
         </div>
         <div class="rc-ins-hero__big">{{ $big }}</div>
-        <p class="rc-ins-hero__say">{{ $slot }}</p>
+        @if ($slot->isNotEmpty())
+            <p class="rc-ins-hero__say">{{ $slot }}</p>
+        @endif
+        {{-- Anything that is not a sentence (the Active screen's plan mix) — a block, so
+             it cannot sit inside the <p>. --}}
+        {{ $below ?? '' }}
         @if ($chart !== null)
             {{-- Drawn by rc-insights-charts.js from data-rc-chart — never from an Alpine
                  x-init, which broke the Filament table on the same page. --}}

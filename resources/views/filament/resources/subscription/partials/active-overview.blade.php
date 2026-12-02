@@ -12,11 +12,15 @@
     $dir = $net > 0 ? 'up' : ($net < 0 ? 'down' : 'flat');
 @endphp
 <div class="rc-ins">
+    {{-- Free subscriptions are simply active members who do not pay: counted in the big
+         number, never called out on their own. Under it, the split by plan. --}}
     <x-rc.insights.hero :eyebrow="__('insights.active.eyebrow')" :big="number_format($a['count'])">
-        {!! __('insights.active.say', ['free' => '<b>'.number_format($a['free']).'</b>', 'amount' => '<b>'.e(W::money($a['amount'])).'</b>']) !!}
+        <x-slot:below>
+            <x-rc.insights.mix :label="__('insights.active.mix_label')" :rows="array_map(fn ($p) => ['label' => $p['title'], 'count' => $p['count']], $a['by_product'])" />
+        </x-slot:below>
         <x-slot:tiles>
             <x-rc.insights.tile icon="heroicon-o-banknotes" :accent="true" :value="W::money($a['amount'])" :label="__('insights.active.tile_revenue')" />
-            <x-rc.insights.tile icon="heroicon-o-gift" :value="number_format($a['free'])" :label="__('insights.active.tile_free')" />
+            <x-rc.insights.tile icon="heroicon-o-user-plus" :value="number_format($s['pace']['joined'])" :label="__('insights.active.tile_joined')" />
             <x-rc.insights.tile icon="heroicon-o-credit-card" :value="number_format($s['unpaid'])" :label="__('insights.active.tile_unpaid')" />
         </x-slot:tiles>
     </x-rc.insights.hero>

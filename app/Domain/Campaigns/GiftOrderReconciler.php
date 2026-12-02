@@ -44,6 +44,7 @@ final class GiftOrderReconciler
      * would silently report every order as missing.
      */
     private const WOO_KEY = WooGiftOrderService::META_RECIPIENT_ID;
+
     private const SHOPIFY_KEY = ShopifyGiftOrderService::RECIPIENT_ATTRIBUTE;
 
     /** The store's id of the order created for this recipient, or null. */
